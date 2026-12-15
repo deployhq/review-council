@@ -13,7 +13,7 @@ Multi-agent code review for Claude Code. Multiple AI models review your PR, code
   <img alt="A Review Council inline comment on a pull request (illustrative)" src="docs/images/pr-review-light.png" width="452">
 </picture>
 
-Each finding on a changed line lands as an inline comment there; the rest are listed in the review summary. Illustrative:
+Findings that can be placed on a line of the PR's diff land there as inline comments; the rest are listed in the review summary. Illustrative:
 
 > **🟠 Important** · `[cross-reviewed]` · found by claude, codex, security
 >
