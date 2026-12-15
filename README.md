@@ -73,7 +73,7 @@ jobs:
       # CODEX_ACCESS_TOKEN: ${{ secrets.CODEX_ACCESS_TOKEN }}  # instead of OPENAI_API_KEY: ChatGPT Enterprise
 ```
 
-To run Codex on OpenRouter instead of OpenAI, replace the `OPENAI_API_KEY` line and use an OpenAI model ID:
+To run Codex on OpenRouter instead of OpenAI, replace the `OPENAI_API_KEY` line and use an OpenAI GPT model ID (`openai/gpt-…`):
 
 ```yaml
     with:
