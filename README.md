@@ -4,7 +4,7 @@
 Multi-agent code review for Claude Code. Multiple AI models review your PR, code, or plan independently; a cross-family refutation pass and an active judge then distill the findings into a curated, severity-ranked list of what actually needs changing.
 <!-- rc:description:end -->
 
-**Code review from a council of AI models, not just one.** Claude and any other models you add (Codex, Perplexity, Qwen, Kimi…) review your pull request independently, then check each other's findings against the code. A judge keeps what survives, ranked Critical, Important or Suggestion: fewer false positives, and nothing important buried. It runs in GitHub Actions when a PR is opened or marked ready, or locally as a Claude Code plugin, where it can also review a plan or a single file and use local models such as Ollama. Free and open source, MIT.
+**Code review from a council of AI models, not just one.** Claude and any other models you add (Codex, Perplexity, Qwen, Kimi…) review your pull request independently. Their findings are then checked against the code by a model from another family: Claude, Codex or Google. A judge keeps what survives, ranked Critical, Important or Suggestion: fewer false positives, and nothing important buried. It runs in GitHub Actions when a PR is opened or marked ready, or locally as a Claude Code plugin, where it can also review a plan or a single file and use local models such as Ollama. Free and open source, MIT.
 
 ## What it looks like on a pull request
 
