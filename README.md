@@ -55,6 +55,7 @@ on:
   pull_request:                   # review when a PR is ready; recheck on push
     types: [opened, ready_for_review, synchronize]
 
+# The review job gets exactly this grant, so grant no more than this.
 permissions:
   contents: read
   pull-requests: write
