@@ -118,7 +118,7 @@ flowchart LR
 
 - **Static scan first.** gitleaks, trufflehog, osv-scanner, semgrep and other installed scanners run on the diff. Secrets and known CVEs go straight to the report; lint signals become context for the reviewers.
 - **Independent reviewers.** Claude, the always-on Security reviewer, Codex and any others review in parallel, each with its own lens. None sees another's output, so none anchors on it.
-- **Refutation pass.** Findings only one model family raised, most severe first (up to 12 by default), go to a fresh model from a different family. It sees the code but not the other reviewers' output, and returns UPHELD, REFUTED or INCONCLUSIVE. Only refuted findings are dropped; the rest stay, badged by how well they were checked.
+- **Refutation pass.** Findings only one model family raised, most severe first (up to 12 by default), go to a fresh model from a different family. It sees the code but not the other reviewers' output, and returns UPHELD, REFUTED or INCONCLUSIVE. This pass drops only refuted findings; the rest stay, badged by how well they were checked.
 - **Judge.** One judge deduplicates across models, recalibrates severity and badges each finding: `[cross-reviewed]` (two families, or upheld), `[unverified]`, `[verified]` (a secret or CVE found by the scanners, or a scanner hit a reviewer confirmed), and [two more](docs/reference.md#verification--badges).
 - **Learns from your triage.** Locally, the findings you skip can become entries in a committed `learnings.md`, so the same false positive is not raised twice. CI reads that file but never writes it.
 
