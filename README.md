@@ -85,6 +85,8 @@ To run Codex on OpenRouter instead of OpenAI, replace the `OPENAI_API_KEY` line 
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
 ```
 
+Codex can't send OpenRouter's `data_collection: deny`, so in your OpenRouter privacy settings allow only providers that don't train on or store prompts ([details](docs/github-action.md#codex-on-openrouter)).
+
 **3. Merge it to your default branch**, then comment `/review-council` on an open PR. GitHub only runs comment-triggered workflows from the default branch.
 
 Drafts and fork PRs are skipped. Inputs, models, Perplexity, custom seats, posting as your own bot and the security model are in the **[GitHub Actions guide](docs/github-action.md)**. The full commented caller is in [`examples/github-action/`](examples/github-action/).
