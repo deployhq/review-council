@@ -399,7 +399,7 @@ Limits in CI:
 - **Run time limit.** The run normally gets the run budget plus 30 minutes (45 by default). When an approved seat may run longer, the limit grows to that seat's deadline plus 20 minutes. A seat's deadline is its `timeout_minutes`, or by default 30 minutes for a local (Ollama) seat and the 10-minute reviewer timeout for an OpenRouter seat. For an `ocr` seat it is multiplied by its effort rounds (1, 2 or 3). The job's cap is 120 minutes: above 95 the run is capped at 95 (leaving room for setup and the recheck that follows) and the log shows a warning, so lower the seat's `timeout_minutes` or effort.
 - The seat's harness is installed only when the config names it.
 
-Seat roles, families and egress: see [Custom reviewer seats](../README.md#custom-reviewer-seats) in the README.
+Seat roles, families and egress: see [Custom reviewer seats](reference.md#custom-reviewer-seats) in the reference.
 
 ## Example setups
 
