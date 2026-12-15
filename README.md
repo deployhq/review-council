@@ -132,7 +132,7 @@ We run it on our own pull requests at DeployHQ, with Claude on a subscription to
 
 - **Cost.** There is no paid tier. You pay your model providers directly, or run Claude on a subscription you already have. Rechecks only look at open comments, so they cost far less than a full review. There is no built-in spend cap, so use dedicated keys with spend limits.
 - **Data.** The diff and file contents go to each model provider you enable. Posted findings go to GitHub. trufflehog's verified mode checks found secrets live against their provider; drop it from the tool list to opt out.
-- **Trust.** In CI, fork PRs are skipped, only people with write access can trigger a run, and the model is told to treat PR text as data, never instructions (prompt injection remains a residual risk). With the default token the run cannot push code. Details: [Security model](docs/github-action.md#security-model).
+- **Trust.** In CI, fork PRs are skipped and only people with write access can comment `/review-council`. The run is Claude Code with a Bash tool and your API keys, and it reads the PR's code, title and body. It is told to treat that text as data, never instructions, but a prompt injection could still try to leak the keys. PRs opened by bots (Dependabot, Renovate, an agent's App) are reviewed too, and their text can come from outside your org: set `skip_bot_prs: true` to skip them. Use dedicated keys with spend limits, and rotate them if you suspect a leak. With the default token the run cannot push code. Details: [Security model](docs/github-action.md#security-model).
 
 ## Learn more
 
