@@ -70,6 +70,7 @@ jobs:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       # CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}  # instead of the API key
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      # CODEX_ACCESS_TOKEN: ${{ secrets.CODEX_ACCESS_TOKEN }}  # instead of OPENAI_API_KEY: ChatGPT Enterprise
 ```
 
 To run Codex on OpenRouter instead of OpenAI, replace the `OPENAI_API_KEY` line and use an OpenAI model ID:
