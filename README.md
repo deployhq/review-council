@@ -33,7 +33,7 @@ The loop, with no one re-reading the whole PR:
 2. **Request changes.** If there is a Critical or Important finding, the review requests changes. Whether that blocks the merge is up to your branch protection.
 3. **Push a fix.** While the review still requests changes, each push runs a cheap **recheck** of the open comments only (or comment `/review-council recheck`).
 4. **Looks fixed.** A fixed comment gets a "**Looks fixed** at `<sha>`" reply with a short reason.
-5. **Block lifted.** When no Critical or Important comment is left open, the bot dismisses its own request for changes.
+5. **Block lifted.** When no Critical or Important comment is left open, the bot dismisses its own request for changes (on a protected branch that limits who can dismiss reviews, a person may have to; see [What gets posted](docs/github-action.md#what-gets-posted)).
 
 <a id="github-actions"></a>
 
