@@ -61,8 +61,8 @@ has_line() {
   has_line "settings.min_reviewers=2"
   has_line "settings.auto_retry=false"
   # Phase-4 knobs -> defaults chosen so absent config = today's behavior
-  # (probe off/opt-in; claude_max_turns lenient at 100 so wiring the knob
-  # never clamps reviewers shorter than they run today).
+  # (probe off/opt-in; claude_max_turns lenient at 100 — it matches the native
+  # reviewers' agent-file maxTurns, see agent-max-turns.bats).
   has_line "settings.health_probe=false"
   has_line "settings.health_probe_timeout_seconds=20"
   has_line "settings.claude_max_turns=100"

@@ -57,7 +57,7 @@
 #   verify_max_findings: 12
 #   min_reviewers: 2
 #   reviewer_timeout_seconds: 600
-#   claude_max_turns: 100       # lower it to cap Claude-side cost
+#   claude_max_turns: 100       # default --max-turns for claude-harness custom seats only
 #   learn: false                # in CI: stop reading learnings.md (CI never writes it)
 #   # run_budget_seconds and auto_retry are set by the workflow in CI.
 

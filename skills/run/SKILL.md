@@ -348,7 +348,7 @@ Before launching the reviewers, assign each one a **lens** — an emphasis that 
 
 Use the `Agent` tool with `subagent_type: "reviewer-claude"`.
 
-Pass the resolved `settings.claude_max_turns` (from Step 0; default 100, deliberately lenient) to the Agent tool as `maxTurns`. The reader already folded any `RC_CLAUDE_MAX_TURNS` override into that effective value at the correct precedence — use the effective `settings.claude_max_turns`, not the ambient env var.
+Do not pass a turn limit: the Agent tool has no parameter for one. The subagent's turn budget is the `maxTurns: 100` in `agents/reviewer-claude.md`'s frontmatter (deliberately lenient). `settings.claude_max_turns` does not change it; that setting only sets the default `--max-turns` of `claude`-harness custom seats.
 
 **IMPORTANT:** Embed the full baseline context package and delegation prompt directly in the Agent tool's `prompt` parameter. Use this exact template — fill in the bracketed sections with the actual content:
 
@@ -423,7 +423,7 @@ Use the `Agent` tool with `subagent_type: "reviewer-security"`. This dedicated s
 
 Use the **same inline template as the Claude reviewer above** (TASK / LENS / REVIEW PROCESS / CONTEXT / CONSTRAINTS / MUST DO / WHAT NOT TO FLAG / FINDINGS CAP / OUTPUT FORMAT) — including the §3.1 finding schema, the what-not-to-flag + cap policy, and the test-adequacy line — with the **Security** lens block prepended in the `## LENS` section. Embed the full baseline context package the same way.
 
-Pass the resolved `settings.claude_max_turns` (default 100) to the Agent tool as `maxTurns`, same as the Claude reviewer.
+Its turn budget is the `maxTurns: 100` in `agents/reviewer-security.md`'s frontmatter, same as the Claude reviewer; pass no turn limit.
 
 **Exception — a security pin replaces the dedicated reviewer.** If Step 0 resolved `lens.security.replaces_dedicated=true` **and** `lens.security.providers` names one or more providers, do **NOT** dispatch `reviewer-security`. Instead assign the Security lens to those pinned provider(s) and dispatch them with it (see Lens Assignment, step 4). Otherwise the dedicated `reviewer-security` always runs.
 
