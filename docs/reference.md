@@ -154,7 +154,7 @@ Minimum 2 reviewers needed for council mode (`settings.min_reviewers`, default 2
 
 ### Ponytail (extra signal)
 
-An opt-in Claude subagent that runs an adapted [Ponytail](https://github.com/DietrichGebert/ponytail) lean-review prompt (by Dietrich Gebert, MIT): code to delete, reuse, a stdlib or native option, YAGNI, things to merge or split. Off by default:
+An opt-in Claude subagent that runs the [Ponytail](https://github.com/DietrichGebert/ponytail) lean-review prompt (by Dietrich Gebert, MIT): code to delete, reuse, a stdlib or native option, YAGNI, things to merge or split. Off by default:
 
 ```yaml
 signals:
@@ -166,6 +166,8 @@ signals:
 `lite` reports lean findings (delete, reuse, YAGNI, …) only as suggestions; `full` (default) is the plain prompt; `ultra` also questions parts of the change the stated need (PR title/body, issue, commits) does not justify.
 
 It is a **signal origin**, like a `role: signal` custom seat: its findings are hints in **"Extra signals (Ponytail)"**, never count toward `min_reviewers`, never verify, and are never posted inline. Like a non-distinct seat (it runs on Claude), its findings are never refuted and never corroborate another family (they stay `[unverified]`). A finding another reviewer also raised stays in the main list. Cost: one more Claude subagent per run, in the same session, with no new data egress.
+
+**Where the prompt comes from.** Upstream's `ponytail-review` prompt is vendored verbatim from a pinned release (`vendor/ponytail/`, tag and commit in `SOURCE`); Review Council's own rules wrap it and win where they differ (for example, a `shortcut:` comment does not exempt code). A weekly workflow (`ponytail-update.yml`) opens a PR when upstream tags a new release; a person reviews the prompt diff and merges it — merging releases it, nothing is auto-merged. To update by hand: `scripts/sync-ponytail.sh fetch <tag>`.
 
 **Google slot:** Antigravity (`agy`) and Gemini (`gemini`) run the same Gemini model family, so they share **one** reviewer slot. Whenever `agy` is installed it is the primary Google reviewer (labeled **Google (Antigravity)**) and `gemini` is only a last-resort fallback — never two Google votes. Google's consumer Gemini CLI "Sign in with Google" was [sunset on 2026-06-18](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/) in favor of the Antigravity CLI; Gemini CLI still works with a `GEMINI_API_KEY`, Vertex AI, or an enterprise Code Assist license.
 

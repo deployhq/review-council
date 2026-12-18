@@ -1,0 +1,85 @@
+name: Ponytail update
+
+# Weekly check for a new Ponytail release (github.com/DietrichGebert/ponytail).
+# When the latest release tag is newer than vendor/ponytail/SOURCE, it runs
+# `scripts/sync-ponytail.sh fetch <tag>` (verbatim upstream prompt + license,
+# regenerated agents/reviewer-ponytail.md), bumps the plugin's patch version,
+# and opens (or updates) one PR from the fixed branch `ponytail-update`.
+#
+# Never auto-merged: the prompt runs inside CI review sessions that hold API
+# keys and read PR text, and no test can judge whether a prompt changed for the
+# worse. A person reads the prompt diff; merging the PR releases it.
+#
+# Optional secret PONYTAIL_UPDATE_TOKEN (a PAT or GitHub App token with
+# contents + pull-requests write): a PR pushed with the default github.token
+# does not start the PR's own checks, so set it to get unit tests on the PR.
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ponytail-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ secrets.PONYTAIL_UPDATE_TOKEN || github.token }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ secrets.PONYTAIL_UPDATE_TOKEN || github.token }}
+
+      - name: Update vendored Ponytail
+        env:
+          REPO: ${{ github.repository }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          set -eu
+          NEW=$(gh api repos/DietrichGebert/ponytail/releases/latest --jq .tag_name)
+          OLD=$(sed -n 's/^tag=//p' vendor/ponytail/SOURCE)
+          if [ "$NEW" = "$OLD" ]; then
+            echo "Ponytail is current ($OLD)."
+            exit 0
+          fi
+          # Only move forward: skip if the latest release sorts below the pin.
+          if [ "$(printf '%s\n%s\n' "$OLD" "$NEW" | sort -V | tail -n 1)" != "$NEW" ]; then
+            echo "Latest release $NEW is older than pinned $OLD; nothing to do."
+            exit 0
+          fi
+          # sync-ponytail.sh validates the tag's charset before any use.
+          scripts/sync-ponytail.sh fetch "$NEW"
+          VERSION=$(jq -r .version .claude-plugin/plugin.json | awk -F. '{ printf "%d.%d.%d", $1, $2, $3 + 1 }')
+          tmp=$(mktemp)
+          jq --arg v "$VERSION" '.version = $v' .claude-plugin/plugin.json > "$tmp"
+          mv "$tmp" .claude-plugin/plugin.json
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B ponytail-update
+          git add vendor/ponytail agents/reviewer-ponytail.md
+          git commit -m "chore(ponytail): update vendored prompt to $NEW"
+          git add .claude-plugin/plugin.json
+          git commit -m "chore: bump version to $VERSION"
+          git push --force origin ponytail-update
+
+          TITLE="Update Ponytail to $NEW"
+          BODY="Updates the vendored Ponytail review prompt from $OLD to $NEW.
+
+          Upstream changes: https://github.com/DietrichGebert/ponytail/compare/$OLD...$NEW
+
+          Review the prompt diff (vendor/ponytail/ and agents/reviewer-ponytail.md): this prompt runs in review sessions that hold API keys. Merging releases it (version $VERSION). This PR is never auto-merged."
+          PR=$(gh pr list --repo "$REPO" --head ponytail-update --state open --json number --jq '.[0].number // empty')
+          if [ -n "$PR" ]; then
+            gh pr edit "$PR" --repo "$REPO" --title "$TITLE" --body "$BODY"
+          else
+            gh pr create --repo "$REPO" --base "$BASE" --head ponytail-update --title "$TITLE" --body "$BODY"
+          fi
