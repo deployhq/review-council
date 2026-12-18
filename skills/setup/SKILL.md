@@ -175,7 +175,7 @@ Prerequisites:
 Optional:
   - Config files (yq) ......... [available (mikefarah v4 detected) | installed just now (mikefarah v4) | wrong yq — need mikefarah/yq v4 | not installed (using defaults + RC_* env)]
   - Custom seat (ocr + jq) .... [available (ocr vX.Y.Z) | not found — install: `npm i -g @alibaba-group/open-code-review` | jq not found — install: `brew install jq`]  (opt-in; off until a seat is configured)
-  - Ponytail signal ........... [enabled | disabled]  (opt-in; from `rc-config.sh` → `signal.ponytail.enabled`; set `signals.ponytail.enabled: true` or `RC_PONYTAIL=true`)
+  - Ponytail signal ........... [enabled, level <lite|full|ultra> | disabled]  (opt-in; from `rc-config.sh` → `signal.ponytail.enabled` / `signal.ponytail.level`; set `signals.ponytail.enabled: true` or `RC_PONYTAIL=true`, level via `signals.ponytail.level` or `RC_PONYTAIL_LEVEL`)
 
 Note: Claude is always available; the dedicated Security reviewer runs by default, but pinning lenses.security.providers in .review-council/config.yml replaces it with the named providers (see rules/config.md) — so it is available by default, not unconditionally. Both are the same model family (Claude), so council mode and the refutation pass still need at least one reviewer from a DIFFERENT family (Codex, Google, or Perplexity) to cross-verify against.
 
@@ -283,6 +283,7 @@ If the user accepts, write **`.review-council/config.yml`** with the **full-refe
 # signals:                       # opt-in hints, never counted, never posted inline
 #   ponytail:
 #     enabled: false             # RC_PONYTAIL — Ponytail lean-review pass (one more Claude subagent)
+#     level: full                # RC_PONYTAIL_LEVEL — lite (lean findings as suggestions) | full | ultra (also questions unjustified parts of the change)
 
 # static_analysis:               # deterministic tool layer (each also settable via its RC_* env var, which wins)
 #   enabled: true                    # RC_STATIC_ANALYSIS

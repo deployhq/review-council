@@ -45,7 +45,7 @@ Configured via `static_analysis.*` in `.review-council/config.yml` (`enabled`, `
 | Codex | CLI (`codex exec`) / MCP fallback | `which codex` or MCP tool |
 | Google (Antigravity / Gemini) | CLI — `agy` preferred, `gemini` fallback | `which agy` or `which gemini` |
 | Perplexity | Sonar API (`curl`) | `PERPLEXITY_API_KEY` env var |
-| Ponytail (opt-in signal) | Native subagent (`reviewer-ponytail`), signal-only | `signals.ponytail.enabled` (or `RC_PONYTAIL`) |
+| Ponytail (opt-in signal) | Native subagent (`reviewer-ponytail`), signal-only | `signals.ponytail.enabled` (or `RC_PONYTAIL`); level `signals.ponytail.level` (or `RC_PONYTAIL_LEVEL`): `lite` / `full` / `ultra` |
 | Custom seats (opt-in) | `codex` / `claude` / `opencode` via `scripts/rc-seat.sh`; `ocr` via `scripts/rc-ocr.sh` (background, isolated) | a `reviewers.custom` entry + the harness binary (`ocr` also `jq`) + (OpenRouter) the `api_key_env` var |
 
 Minimum 2 reviewers needed for council mode (`settings.min_reviewers`, default 2). Claude and the dedicated Security reviewer are both native and always run, but they are the **same model family (Claude)** — council mode and the refutation pass need at least one reviewer from a **different family** (Codex, Google, or Perplexity) to cross-verify against. With only Claude-family reviewers available, the run proceeds in single-reviewer mode. Antigravity and Gemini share one Google slot (`agy` preferred, `gemini` fallback) — they count as one reviewer, not two.

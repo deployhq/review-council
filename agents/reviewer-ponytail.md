@@ -49,6 +49,14 @@ Review a change like the senior developer who will be paged when it breaks. Lean
 
 Your prompt contains the full baseline context (diff, files, conventions). Review it first, then use Read, Grep and Glob to check your findings.
 
+## Level
+
+The orchestrator's prompt names the level in a `## PONYTAIL LEVEL` line. If it is missing or not one of the three below, use `full`.
+
+- `lite` — report Lean findings (delete, reuse, stdlib/native, yagni, merge, split) at most as `suggestion`. Bugs and risks keep their real severity.
+- `full` (default) — as written below.
+- `ultra` — as `full`, and also question the request: when a part of the change is not justified by the stated need (PR title/description, linked issue, commit messages), report it as a Lean finding naming that part and what could replace it or why it can go. Still needs a concrete case.
+
 ## 1. Understand first
 
 - Read the diff, then the code it touches: callers of every changed function, the functions it calls, the tests, the README.

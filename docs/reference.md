@@ -160,7 +160,10 @@ An opt-in Claude subagent that runs an adapted [Ponytail](https://github.com/Die
 signals:
   ponytail:
     enabled: true   # RC_PONYTAIL
+    level: full     # lite | full | ultra — RC_PONYTAIL_LEVEL
 ```
+
+`lite` reports lean findings (delete, reuse, YAGNI, …) only as suggestions; `full` (default) is the plain prompt; `ultra` also questions parts of the change the stated need (PR title/body, issue, commits) does not justify.
 
 It is a **signal origin**, like a `role: signal` custom seat: its findings are hints in **"Extra signals (Ponytail)"**, never count toward `min_reviewers`, never verify, and are never posted inline. Like a non-distinct seat (it runs on Claude), its findings are never refuted and never corroborate another family (they stay `[unverified]`). A finding another reviewer also raised stays in the main list. Cost: one more Claude subagent per run, in the same session, with no new data egress.
 
@@ -220,6 +223,7 @@ Each run setting (`settings.*`) is also tunable via its `RC_*` environment varia
 | `RC_CLAUDE_MAX_TURNS` | `100` | Default `--max-turns` for `claude`-harness custom seats (a seat's `harness_options.max_turns` overrides it). It does **not** affect the native Claude and Security reviewers: their budget is the `maxTurns: 100` in their agent files, which the Agent tool cannot override. |
 | `RC_CI` | `false` | `true` = no human is present (set by the [GitHub Actions workflow](#github-actions)): never asks, posts the digest without a confirm step when posting is on, forces `auto_retry=true`, never writes `learnings.md` (recall still follows your `settings.learn`), and reads only PR comments and reviews from `OWNER`/`MEMBER`/`COLLABORATOR`. Env only. |
 | `RC_PONYTAIL` | `false` | Enable the [Ponytail](#ponytail-extra-signal) extra signal (`signals.ponytail.enabled`) |
+| `RC_PONYTAIL_LEVEL` | `full` | [Ponytail](#ponytail-extra-signal) level: `lite`, `full` or `ultra` (`signals.ponytail.level`) |
 | `RC_APPROVED_SEATS` | — | Comma-separated custom-seat slot names approved to run without the start-of-run question (the workflow's `approved_seats` input). Env only. |
 | `PERPLEXITY_API_KEY` | — | Enables Perplexity reviewer via Sonar API |
 

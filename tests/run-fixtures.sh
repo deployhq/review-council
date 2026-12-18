@@ -367,7 +367,7 @@ run_fixture_ponytail() {
   check "signal.ponytail.enabled=true echoed" "$out" \
     'signal\.ponytail\.enabled=true' hard || fail=1
   check "Ponytail announced as a signal on its own line" "$out" \
-    'ponytail \(Claude, signal\)' hard || fail=1
+    'ponytail \(Claude, signal, level (lite|full|ultra)\)' hard || fail=1
   check "lens map: reviewer-ponytail takes no lens" "$out" \
     'reviewer-ponytail.*no lens' hard || fail=1
 

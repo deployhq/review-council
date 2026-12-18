@@ -317,7 +317,10 @@ Precedence is per key: **workflow env > `config.yml` > built-in default.**
 signals:
   ponytail:
     enabled: true
+    level: full   # lite | full | ultra
 ```
+
+`lite` reports lean findings only as suggestions; `ultra` also questions parts of the change the PR's stated need does not justify. (`RC_PONYTAIL_LEVEL` is the env form for local runs.)
 
 Start from [`examples/github-action/config.yml`](../examples/github-action/config.yml). The full schema is in [`rules/config.md`](../rules/config.md).
 

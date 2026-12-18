@@ -431,6 +431,8 @@ emit_setting() {
 # Extra signals -- every layer + env (RC_PONYTAIL), like settings. Opt-in hints only.
 echo "# signals"
 emit_setting signal.ponytail.enabled ".signals.ponytail.enabled" "false" bool RC_PONYTAIL
+# Enum only: the orchestrator copies this word into Ponytail's prompt, so free text from a reviewed repo must never reach it.
+emit_setting signal.ponytail.level ".signals.ponytail.level" "full" enum:lite,full,ultra RC_PONYTAIL_LEVEL
 
 # CI mode -- "no human is present". ENV-ONLY (RC_CI): never read from any config
 # file, because a reviewed repo must not be able to switch off the human gates by
