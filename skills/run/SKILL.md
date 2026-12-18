@@ -746,7 +746,7 @@ Collapse findings with the **same fingerprint** into one. Keep the most specific
 
 **Ponytail findings dedup the same way.** Record Ponytail in the origin-families as `ponytail:Claude(non-distinct)` — e.g. `codex,ponytail:Claude(non-distinct)` — so its signal status is visible on every row. Its ledger origin (§5.7) is `{"reviewer": "ponytail"}`. A Ponytail finding that merges into a native finding stays with it (main lists); a Ponytail-only finding goes to §5.6.
 
-**When a Tier B tool signal and an LLM finding share a fingerprint, they collapse into one finding**; record the tool name(s) on the merged finding (this populates the ledger's `tool?` column, §5.5) and mark it tool-corroborated for §5.3. Tier A candidates also participate in dedup, but a Tier A hit is never *downgraded* by merging — see §5.3.
+**When a Tier B tool signal and an LLM finding share a fingerprint, they collapse into one finding** (not when Ponytail is the only LLM origin — that tool hit stays `[tool-only:<rule>]`, §5.3); record the tool name(s) on the merged finding (this populates the ledger's `tool?` column, §5.5) and mark it tool-corroborated for §5.3. Tier A candidates also participate in dedup, but a Tier A hit is never *downgraded* by merging — see §5.3.
 
 ### 5.3 Recalibrate (§recalibration)
 
