@@ -311,6 +311,17 @@ Precedence is per key: **workflow env > `config.yml` > built-in default.**
 
 - **`config.local.yml` is normally absent in CI.** It is gitignored, so it is not in the checkout. If a repo commits one, it is read, but treated as untrusted like `config.yml`: its ordinary keys apply (over `config.yml`, as locally), and its trusted-only keys (such as `pr_comments.bot_token_env` and a seat's `api_key_env`) are ignored with a note.
 
+**Ponytail in CI.** To add the optional [Ponytail](https://github.com/DietrichGebert/ponytail) lean-review signal, commit this to `.review-council/config.yml` (the PR branch's copy is read). There is no workflow input; it runs on the Claude credential you already set.
+
+```yaml
+signals:
+  ponytail:
+    enabled: true
+    level: full   # lite | full | ultra
+```
+
+`lite` reports lean findings only as suggestions; `ultra` also questions parts of the change the PR's stated need does not justify. (`RC_PONYTAIL_LEVEL` is the env form for local runs.)
+
 Start from [`examples/github-action/config.yml`](../examples/github-action/config.yml). The full schema is in [`rules/config.md`](../rules/config.md).
 
 ### Codex on Enterprise seats
@@ -562,7 +573,7 @@ Each run's review carries the summary as its text. There is no separate summary 
 1. **Who reviewed.** One or two sentences: the reviewers that ran, any that were skipped or failed (and why), and the static analysis. A failed reviewer is always named: if every reviewer fails, a short "review could not run" summary is still posted, with status `degraded`.
 2. **Counts.** For example `Findings: 2 important · 2 suggestions · On the diff: 4 inline comments below · 1 outside the diff`. Earlier comments that still stand and threads resolved as fixed are counted too.
 3. **Outside the diff.** The full text of each finding that couldn't go inline. Capped in size: findings that don't fit are counted as "N more not shown".
-4. **Collapsed:** what the tags mean, what the council decided (upheld, refuted, severity changes), and custom seats' coverage and extra signals.
+4. **Collapsed:** what the tags mean, what the council decided (upheld, refuted, severity changes), and custom seats' coverage and extra signals, including "Extra signals (Ponytail)" when Ponytail is on. Extra signals are never inline comments.
 
 It ends with a footer, as does every inline comment:
 

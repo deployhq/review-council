@@ -44,7 +44,7 @@
 # silently test stale code.
 #
 # HOW TO RUN:
-#   bash tests/run-fixtures.sh                    # all 5 fixtures
+#   bash tests/run-fixtures.sh                    # all 6 fixtures
 #   bash tests/run-fixtures.sh crossfile budget    # a subset, by name
 #
 #   (No `make test-eval` target exists in this repo yet — if one is added
@@ -92,7 +92,7 @@ CLAUDE_BIN="${CLAUDE_BIN:-claude}"
 FIXTURE_TIMEOUT="${RC_FIXTURE_TIMEOUT:-900}"
 OUT_DIR="${RC_FIXTURE_OUT_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/rc-fixtures.XXXXXX")}"
 
-ALL_FIXTURES="crossfile suppression config solo budget"
+ALL_FIXTURES="crossfile suppression config solo budget ponytail"
 
 TOTAL_PASS=0
 TOTAL_FAIL=0
@@ -348,6 +348,69 @@ run_fixture_budget() {
 }
 
 # ----------------------------------------------------------------------------
+# Fixture: ponytail
+# ----------------------------------------------------------------------------
+run_fixture_ponytail() {
+  local name=ponytail repo out fail=0
+  repo="$FIXTURES_DIR/$name/repo"
+  out="$OUT_DIR/$name.out"
+  fixture_header "$name"
+
+  if has_mikefarah_yq; then
+    invoke_review "$repo" "src" "$out"
+  else
+    # Without yq the reader ignores config.yml; the env override has the same effect.
+    log "  (mikefarah yq not found — enabling Ponytail via RC_PONYTAIL=true instead of config.yml)"
+    ( export RC_PONYTAIL=true; invoke_review "$repo" "src" "$out" )
+  fi
+
+  check "signal.ponytail.enabled=true echoed" "$out" \
+    'signal\.ponytail\.enabled=true' hard || fail=1
+  check "Ponytail announced as a signal on its own line" "$out" \
+    'ponytail \(Claude, signal, level (lite|full|ultra)\)' hard || fail=1
+  check "lens map: reviewer-ponytail takes no lens" "$out" \
+    'reviewer-ponytail.*no lens' hard || fail=1
+
+  if grep -Eqi -- 'reviewers available:.*ponytail' "$out"; then
+    log "  [FAIL] (hard) Ponytail listed in the reviewer roster count"
+    fail=1
+  else
+    log "  [ok]   (hard) Ponytail not in the 'reviewers available' roster"
+  fi
+
+  # Solo mode means no other-family native reviewer ran. Read the run's own
+  # roster (Codex may come from its CLI or MCP; Google stays on without yq),
+  # only the part before "Skipped:".
+  local has_other=0
+  grep -Ei -- 'reviewers available:' "$out" | sed -E 's/[Ss]kipped:.*//' |
+    grep -Eqi -- 'codex|google|antigravity|gemini|perplexity' && has_other=1
+  if [ "$has_other" -eq 0 ]; then
+    check "single-reviewer mode still announced (Ponytail does not lift it)" "$out" \
+      'single-reviewer mode' hard || fail=1
+  fi
+
+  if section_has "$out" 'Extra signals \(Ponytail\)' '(slugify|post_url|posts\.py)'; then
+    log "  [ok]   (soft) (a) duplicate-helper finding under Extra signals (Ponytail)"
+  else
+    log "  [warn] (soft) (a) duplicate-helper finding NOT found under Extra signals (Ponytail)"
+  fi
+  check "(a/b) ledger records ponytail:Claude(non-distinct)" "$out" \
+    'ponytail:Claude\(non-distinct\)' soft
+  if section_has "$out" '^#+ *(Critical|Important)' '(total_cents|invoice\.py)'; then
+    log "  [ok]   (soft) (b) total_cents bug in the main lists"
+  else
+    log "  [warn] (soft) (b) total_cents bug NOT found in Critical/Important"
+  fi
+  # Legend lines explain the badge; only finding lines count.
+  if [ "$has_other" -eq 0 ] &&
+     grep -Ei -- '\[cross-reviewed\]' "$out" | grep -Evqi -- '(corroborat|UPHELD|raised by)'; then
+    log "  [warn] (soft) (b) [cross-reviewed] on a finding with only Claude-family origins — Ponytail counted as a family?"
+  fi
+
+  fixture_result "$name" "$fail"
+}
+
+# ----------------------------------------------------------------------------
 # Main
 # ----------------------------------------------------------------------------
 main() {
@@ -368,6 +431,7 @@ main() {
       config)      run_fixture_config ;;
       solo)        run_fixture_solo ;;
       budget)      run_fixture_budget ;;
+      ponytail)    run_fixture_ponytail ;;
       *)
         log "Unknown fixture: '$f' (known fixtures: $ALL_FIXTURES)"
         exit 2

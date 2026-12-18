@@ -1,0 +1,14 @@
+# Fixture data for the `ponytail` Tier-2 fixture — NOT a real project config.
+#
+# Turns on the Ponytail extra signal (`signal.ponytail.enabled=true`). Google
+# and Perplexity are off to keep the run cheap and to make Codex (if
+# installed) the only non-Claude reviewer, so "Ponytail + Codex raise the same
+# bug" is the pair under test. See README.md.
+
+signals:
+  ponytail:
+    enabled: true
+
+reviewers:
+  google:     { enabled: false }
+  perplexity: { enabled: false }

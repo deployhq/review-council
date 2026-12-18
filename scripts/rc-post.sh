@@ -390,8 +390,10 @@ upsert_digest() {
 #                  why_it_matters, recommendation, how_to_verify, origins[].reviewer,
 #                  location: {path, line, line_end, code}}
 # Everything in it is model-composed, so it is DATA: this script decides where a
-# finding goes, renders it, and builds every request with jq. A reported
-# finding goes inline only when its path is a file in the PR's diff (GitHub's
+# finding goes, renders it, and builds every request with jq. Only a reported
+# finding with `section: "main"` is used at all (a missing or unknown section
+# is an extra signal: never inline, never blocking). It goes inline only when
+# its path is a file in the PR's diff (GitHub's
 # own list) and its line is a right-side line of one of that file's hunks;
 # before that, a finding with `location.code` (the exact text of its first
 # line) is moved to where that text is in the file at the reviewed commit:
@@ -511,7 +513,7 @@ LEDGER_DEFS='
   def oneline: clean | gsub("\n+"; " ") | .[0:300];
   def reported:
     (if type == "object" then .findings else null end) | if type == "array" then . else [] end
-    | map(select(type == "object" and .outcome == "reported" and ((.section // "main") == "main")
+    | map(select(type == "object" and .outcome == "reported" and .section == "main"
                  and (.title | str)))
     # Fingerprints are normalised to the marker charset, the same way every
     # run, so any judge fingerprint can be tracked.

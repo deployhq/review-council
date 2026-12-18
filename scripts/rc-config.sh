@@ -15,8 +15,8 @@
 #               fallback, but the positional wins).
 #
 # Precedence (per key): env > config.local.yml > config.yml > built-in default.
-#   - Env overrides apply to the `settings.*` and `static_analysis.*` knobs
-#     ONLY (see the settings/static_analysis emits).
+#   - Env overrides apply to the `settings.*`, `static_analysis.*` and
+#     `signals.*` knobs ONLY (see their emits).
 #   - Reviewers and lenses come from the files (and defaults) only.
 #
 # YAML is parsed with `yq` (mikefarah v4); the binary is `${RC_YQ:-yq}`. Graceful
@@ -427,6 +427,12 @@ emit_setting() {
   fi
   printf '%s=%s\n' "$_es_key" "$_es_eff"
 }
+
+# Extra signals -- every layer + env (RC_PONYTAIL), like settings. Opt-in hints only.
+echo "# signals"
+emit_setting signal.ponytail.enabled ".signals.ponytail.enabled" "false" bool RC_PONYTAIL
+# Enum only: the orchestrator copies this word into Ponytail's prompt, so free text from a reviewed repo must never reach it.
+emit_setting signal.ponytail.level ".signals.ponytail.level" "full" enum:lite,full,ultra RC_PONYTAIL_LEVEL
 
 # CI mode -- "no human is present". ENV-ONLY (RC_CI): never read from any config
 # file, because a reviewed repo must not be able to switch off the human gates by
