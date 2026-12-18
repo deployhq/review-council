@@ -327,7 +327,7 @@ signals:
 | Key (reader output) | Default | Env override | Meaning |
 |---|---|---|---|
 | `signal.ponytail.enabled` | `false` | `RC_PONYTAIL` | Run Ponytail, a "lazy senior dev" reviewer (one more native Claude subagent, `reviewer-ponytail`) that flags code to delete, reuse or simplify. |
-| `signal.ponytail.level` | `full` | `RC_PONYTAIL_LEVEL` | How hard Ponytail pushes, after upstream's levels: `lite` reports lean findings at most as suggestions; `full` as written; `ultra` also questions parts of the change the stated need does not justify. Enum only — any other value falls back to `full` with a note, because the word is copied into Ponytail's prompt. |
+| `signal.ponytail.level` | `full` | `RC_PONYTAIL_LEVEL` | How hard Ponytail pushes, after upstream's levels: `lite` reports lean findings at most as suggestions; `full` as written; `ultra` also questions parts of the change the stated need does not justify. Enum only, because the word is copied into Ponytail's prompt: an invalid value is ignored with a note, like any setting, and the next layer (or `full`) applies. |
 
 Read from every layer (env > `config.local.yml` > `config.yml` > default). Cost: one more
 Claude subagent per run, on the session's own Claude — no new egress — so, like other cost
