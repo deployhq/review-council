@@ -378,10 +378,13 @@ run_fixture_ponytail() {
     log "  [ok]   (hard) Ponytail not in the 'reviewers available' roster"
   fi
 
-  # Codex can run from its CLI or its MCP tool: trust the run's own roster line.
-  local has_codex=0
-  grep -Eqi -- 'reviewers available:.*codex' "$out" && has_codex=1
-  if [ "$has_codex" -eq 0 ]; then
+  # Solo mode means no other-family native reviewer ran. Read the run's own
+  # roster (Codex may come from its CLI or MCP; Google stays on without yq),
+  # only the part before "Skipped:".
+  local has_other=0
+  grep -Ei -- 'reviewers available:' "$out" | sed -E 's/[Ss]kipped:.*//' |
+    grep -Eqi -- 'codex|google|antigravity|gemini|perplexity' && has_other=1
+  if [ "$has_other" -eq 0 ]; then
     check "single-reviewer mode still announced (Ponytail does not lift it)" "$out" \
       'single-reviewer mode' hard || fail=1
   fi
@@ -399,7 +402,7 @@ run_fixture_ponytail() {
     log "  [warn] (soft) (b) total_cents bug NOT found in Critical/Important"
   fi
   # Legend lines explain the badge; only finding lines count.
-  if [ "$has_codex" -eq 0 ] &&
+  if [ "$has_other" -eq 0 ] &&
      grep -Ei -- '\[cross-reviewed\]' "$out" | grep -Evqi -- '(corroborat|UPHELD|raised by)'; then
     log "  [warn] (soft) (b) [cross-reviewed] on a finding with only Claude-family origins — Ponytail counted as a family?"
   fi
