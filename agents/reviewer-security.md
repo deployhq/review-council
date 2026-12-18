@@ -6,7 +6,7 @@ tools:
   - Read
   - Glob
   - Grep
-maxTurns: 30
+maxTurns: 100
 ---
 
 # Review Council — Security Reviewer

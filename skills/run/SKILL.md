@@ -348,7 +348,7 @@ Before launching the reviewers, assign each one a **lens** — an emphasis that 
 
 Use the `Agent` tool with `subagent_type: "reviewer-claude"`.
 
-Pass the resolved `settings.claude_max_turns` (from Step 0; default 100, deliberately lenient) to the Agent tool as `maxTurns`. The reader already folded any `RC_CLAUDE_MAX_TURNS` override into that effective value at the correct precedence — use the effective `settings.claude_max_turns`, not the ambient env var.
+Do not pass a turn limit: the Agent tool has no parameter for one. The subagent's turn budget is the `maxTurns: 100` in `agents/reviewer-claude.md`'s frontmatter (deliberately lenient). `settings.claude_max_turns` does not change it; that setting only sets the default `--max-turns` of `claude`-harness custom seats.
 
 **IMPORTANT:** Embed the full baseline context package and delegation prompt directly in the Agent tool's `prompt` parameter. Use this exact template — fill in the bracketed sections with the actual content:
 
@@ -423,7 +423,7 @@ Use the `Agent` tool with `subagent_type: "reviewer-security"`. This dedicated s
 
 Use the **same inline template as the Claude reviewer above** (TASK / LENS / REVIEW PROCESS / CONTEXT / CONSTRAINTS / MUST DO / WHAT NOT TO FLAG / FINDINGS CAP / OUTPUT FORMAT) — including the §3.1 finding schema, the what-not-to-flag + cap policy, and the test-adequacy line — with the **Security** lens block prepended in the `## LENS` section. Embed the full baseline context package the same way.
 
-Pass the resolved `settings.claude_max_turns` (default 100) to the Agent tool as `maxTurns`, same as the Claude reviewer.
+Its turn budget is the `maxTurns: 100` in `agents/reviewer-security.md`'s frontmatter, same as the Claude reviewer; pass no turn limit.
 
 **Exception — a security pin replaces the dedicated reviewer.** If Step 0 resolved `lens.security.replaces_dedicated=true` **and** `lens.security.providers` names one or more providers, do **NOT** dispatch `reviewer-security`. Instead assign the Security lens to those pinned provider(s) and dispatch them with it (see Lens Assignment, step 4). Otherwise the dedicated `reviewer-security` always runs.
 
@@ -668,7 +668,7 @@ If `settings.verify` is true, apply these gates and rules **in order**.
 ### 4.0 Skip gates (check first, before any routing)
 
 1. **Solo-Claude mode** — if only Claude-family **native** reviewers (Claude + the dedicated Security reviewer) are available — i.e. no different-family native reviewer to cross-verify against — **skip refutation for the NATIVE findings**: tag every native finding `[1 reviewer · unverified]`. Do NOT self-verify them with another Claude spawn — one model refuting itself is correlated-error theatre, not cross-family evidence. A custom seat never changes this test. **But still route a distinct custom seat's findings** (`.meta` `distinct=true`) to a different-family verifier — in a solo-Claude run that is a fresh Claude verifier (`Claude-fresh`, 4.3), which is cross-family for them; run 4.1–4.4 for those findings only. With no distinct-seat findings, go straight to Step 5. (Byte-identical to the old gate when no seat ran.)
-2. **Budget check FIRST (see `rules/orchestration.md` → Budget).** Because Round-1 reviewers run **concurrently**, the elapsed cost so far is the **long pole** — the **maximum** measured elapsed any single **built-in** Round-1 CLI/API invocation reported (a custom seat's `ELAPSED` is excluded — it runs on its own clock) (e.g. `agy`'s cold start), parsed from the trailing `ELAPSED:` lines at the Step-3.5 join barrier — **not** the arithmetic sum of all of them (they overlapped in wall-clock), and not a stopwatch you watch. *(Each CLI/API reviewer returns its measured `ELAPSED`; the long pole is the max of those. Native Claude/Security subagents still don't emit a CLI-measured number — they are bounded by `maxTurns` (`settings.claude_max_turns`) and, being local, are rarely the long pole, so the budget keys on the measured CLI/API max.)* If that long-pole elapsed has already reached `settings.run_budget_seconds`, **skip refutation**: tag all findings `[unverified]`, print `stopped at budget: <n>s`, and go straight to Step 5. Never hard-abort — degrade.
+2. **Budget check FIRST (see `rules/orchestration.md` → Budget).** Because Round-1 reviewers run **concurrently**, the elapsed cost so far is the **long pole** — the **maximum** measured elapsed any single **built-in** Round-1 CLI/API invocation reported (a custom seat's `ELAPSED` is excluded — it runs on its own clock) (e.g. `agy`'s cold start), parsed from the trailing `ELAPSED:` lines at the Step-3.5 join barrier — **not** the arithmetic sum of all of them (they overlapped in wall-clock), and not a stopwatch you watch. *(Each CLI/API reviewer returns its measured `ELAPSED`; the long pole is the max of those. Native Claude/Security subagents still don't emit a CLI-measured number — they are bounded by the `maxTurns: 100` in their agent files (not `settings.claude_max_turns`) and, being local, are rarely the long pole, so the budget keys on the measured CLI/API max.)* If that long-pole elapsed has already reached `settings.run_budget_seconds`, **skip refutation**: tag all findings `[unverified]`, print `stopped at budget: <n>s`, and go straight to Step 5. Never hard-abort — degrade.
 
 If neither gate fires, run the pass.
 

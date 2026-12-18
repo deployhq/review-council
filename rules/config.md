@@ -363,7 +363,7 @@ settings:
 | `settings.auto_retry` | `false` | `RC_AUTO_RETRY` | Retry failed reviewers without prompting (CI-friendly). |
 | `settings.health_probe` | `false` | `RC_HEALTH_PROBE` | Opt-in Step-0 health probe (Codex + Google slots) so `available`/`min_reviewers` reflect *usable*, not merely installed. Default off; a provider is dropped only on positive hard-fail evidence (auth/quota/overload), fail-open otherwise. |
 | `settings.health_probe_timeout_seconds` | `20` | `RC_HEALTH_PROBE_TIMEOUT` | Short wall-clock cap (seconds) for each health probe. |
-| `settings.claude_max_turns` | `100` | `RC_CLAUDE_MAX_TURNS` | Turn budget (`maxTurns`) for the native Claude and Security reviewer subagents. Default 100 (lenient); lower it to cap local review cost. |
+| `settings.claude_max_turns` | `100` | `RC_CLAUDE_MAX_TURNS` | Default `--max-turns` for `claude`-harness custom seats (a seat's `harness_options.max_turns` overrides it). It does **not** affect the native Claude and Security reviewers: their budget is the `maxTurns: 100` in their agent files, which the Agent tool cannot override. |
 | `settings.ci` | `false` | `RC_CI` (**env only**) | "No human is present" — see [CI mode](#ci-mode-rc_ci-and-rc_approved_seats). Never read from a config file. |
 
 Booleans must be `true`/`false`; numeric knobs must be positive integers.
