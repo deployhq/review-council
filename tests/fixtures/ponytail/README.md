@@ -8,7 +8,8 @@ LOCAL / on-demand only, never CI.
 `repo/.review-council/config.yml` sets `signals.ponytail.enabled: true`, so
 the `reviewer-ponytail` subagent joins Round 1 as a **signal origin**
 (`rules/orchestration.md` → "The signal-origin rule"). Google and Perplexity
-are off, so Codex (if installed) is the only non-Claude reviewer. The harness
+are off (when `yq` is installed), so Codex, from its CLI or MCP tool, is
+usually the only non-Claude reviewer. The harness
 reviews `repo/src/` in one run; it holds two scenarios:
 
 - **(a) Ponytail-only lean finding.** `src/posts.py::post_url` hand-rolls the
@@ -44,14 +45,15 @@ mikefarah `yq` the reader ignores config files, so the harness then sets
 - The lens-map row `reviewer-ponytail — no lens (signal)` (Ponytail takes no
   lens and no overlay).
 - Ponytail is not counted: no `reviewers available:` line names `ponytail`.
-- When `codex` is not installed: `single-reviewer mode` is still announced
-  (Ponytail must not lift it).
+- When the `reviewers available:` list (before `Skipped:`) names no
+  other-family reviewer (Codex, Google, Perplexity): `single-reviewer mode` is
+  still announced (Ponytail must not lift it).
 
 **Soft / best-effort (LLM-variable):**
 - `Extra signals (Ponytail)` section mentions `slugify` / `post_url` (a).
 - The ledger shows `ponytail:Claude(non-distinct)` (a, b).
 - The `total_cents` / `invoice.py` bug lands in the Critical or Important
   section (b).
-- With no `codex` installed, no finding line carries `[cross-reviewed]` — every
+- In that same Claude-only case, no finding line carries `[cross-reviewed]` — every
   origin is Claude-family, so a `[cross-reviewed]` badge there means Ponytail
   was counted as a second family (b).
