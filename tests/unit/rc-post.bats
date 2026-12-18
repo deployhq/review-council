@@ -620,6 +620,24 @@ with_code() {
   [ "$(jq -r .event "$REVIEWBODY")" = REQUEST_CHANGES ]
 }
 
+# Only `"section": "main"` posts inline; a missing, unknown or extra-signals
+# section is a hint for the digest and never requests changes.
+@test "review: a blocking finding outside section main is not inline and never requests changes" {
+  for sec in absent foo extra-signals; do
+    review_fixtures
+    jq --arg s "$sec" '.findings = [.findings[0], .findings[1]] | .findings |= map(if $s == "absent" then del(.section) else .section = $s end)' \
+      "$LEDGER" >"$LEDGER.t" && mv "$LEDGER.t" "$LEDGER"
+    rm -f "$REVIEWBODY" "$POSTBODY"
+    PATH="$SANDBOX" run "$SCRIPT" review 5 "$BODY" "$LEDGER"
+    [ "$status" -eq 0 ] || return 1
+    ! has "review_event=REQUEST_CHANGES" || return 1
+    if [ -f "$REVIEWBODY" ]; then
+      [ "$(jq -r .event "$REVIEWBODY")" != REQUEST_CHANGES ] || return 1
+      [ "$(jq '.comments // [] | length' "$REVIEWBODY")" -eq 0 ] || return 1
+    fi
+  done
+}
+
 @test "review: RC_PR_REQUEST_CHANGES=false posts a critical finding as a plain COMMENT" {
   review_fixtures
   RC_PR_REQUEST_CHANGES=false PATH="$SANDBOX" run "$SCRIPT" review 5 "$BODY" "$LEDGER"
