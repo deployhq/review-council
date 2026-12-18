@@ -20,6 +20,8 @@ setup() {
   export RC_USER_CONFIG="$USERCFG"
   # CI switches must not leak in from the machine running the tests.
   unset RC_CI RC_APPROVED_SEATS
+  # Nor may the Ponytail switches, which the default checks assert on.
+  unset RC_PONYTAIL RC_PONYTAIL_LEVEL
 }
 
 # no_line_matching <ERE>: assert no stdout line matches.
