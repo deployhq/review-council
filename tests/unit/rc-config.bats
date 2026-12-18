@@ -186,6 +186,35 @@ EOF
   has_line "settings.claude_max_turns=5"
 }
 
+@test "signal.ponytail.enabled: default false, layers, env override, under # signals" {
+  run --separate-stderr "$SCRIPT" "$CFG"
+  [ "$status" -eq 0 ]
+  has_line "# signals"
+  has_line "signal.ponytail.enabled=false"
+  [[ "$output" != *"reviewer.ponytail"* ]]
+
+  printf 'signals:\n  ponytail:\n    enabled: true\n' >"$CFG/config.yml"
+  run --separate-stderr "$SCRIPT" "$CFG"
+  has_line "signal.ponytail.enabled=true"
+
+  printf 'signals:\n  ponytail:\n    enabled: false\n' >"$CFG/config.local.yml"
+  run --separate-stderr "$SCRIPT" "$CFG"
+  has_line "signal.ponytail.enabled=false"
+
+  RC_PONYTAIL=true run --separate-stderr "$SCRIPT" "$CFG"
+  has_line "signal.ponytail.enabled=true"
+
+  rm "$CFG/config.local.yml"
+  RC_PONYTAIL=false run --separate-stderr "$SCRIPT" "$CFG"
+  has_line "signal.ponytail.enabled=false"
+
+  RC_PONYTAIL=maybe run --separate-stderr "$SCRIPT" "$CFG"
+  [ "$status" -eq 0 ]
+  has_line "signal.ponytail.enabled=true"
+  [[ "$stderr" == *"invalid RC_PONYTAIL='maybe'"* ]]
+  [[ "$output" != *"reviewer.ponytail"* ]]
+}
+
 @test "precedence: config.local.yml > config.yml" {
   printf 'settings:\n  verify: true\n' >"$CFG/config.yml"
   printf 'settings:\n  verify: false\n' >"$CFG/config.local.yml"

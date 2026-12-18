@@ -4,9 +4,9 @@
 
 The council runs a **single** independent review round, then a judge-driven synthesis — **no debate rounds, no revise-toward-consensus.** The stages:
 
-1. **Round 1 — Independent review (Step 3).** All reviewers see the same baseline context; none see each other's output. Truly independent perspectives, each under its assigned lens. (An opt-in custom seat — `reviewers.custom`, harness `ocr` — is the one exception: it reviews the git diff itself through its own read-only tools, gets no baseline package and no lens, and its coverage line is always printed in the report.)
+1. **Round 1 — Independent review (Step 3).** All reviewers see the same baseline context; none see each other's output. Truly independent perspectives, each under its assigned lens. (An opt-in custom seat — `reviewers.custom`, harness `ocr` — is the one exception: it reviews the git diff itself through its own read-only tools, gets no baseline package and no lens, and its coverage line is always printed in the report. The opt-in Ponytail signal gets the package but no lens: its prompt is its emphasis.)
 2. **Well-formed check (Step 3.5).** A **structural** validation of each reviewer's output (required sections present; finding fields present and in-enum) — see Output Validation below. It is NOT a truth check: it never judges whether a finding is *correct*, only whether it is well-formed. Malformed reviewers are recovered/retried per Recovery Flow.
-3. **Refutation (Step 4).** Candidate findings are routed to **fresh, cross-family** verifiers that try to refute each against the actual code (UPHELD / REFUTED / INCONCLUSIVE). Isolated (no verifier sees the synthesis), batched **one subagent per verifier family**, and budget-bounded (see Budget). Gated on `settings.verify`; skipped for the native findings in solo-Claude mode (a distinct custom seat's findings are still refuted, by a fresh Claude verifier). A custom seat is never a verifier.
+3. **Refutation (Step 4).** Candidate findings are routed to **fresh, cross-family** verifiers that try to refute each against the actual code (UPHELD / REFUTED / INCONCLUSIVE). Isolated (no verifier sees the synthesis), batched **one subagent per verifier family**, and budget-bounded (see Budget). Gated on `settings.verify`; skipped for the native findings in solo-Claude mode (a distinct custom seat's findings are still refuted, by a fresh Claude verifier). A custom seat is never a verifier. Ponytail is never a verifier and its findings are never candidates (the signal-origin rule below).
 4. **Judge synthesis (Step 5).** A single active judge computes the canonical fingerprint per finding, dedups across models, recalibrates confidence/severity from the refutation verdicts and cross-family agreement, suppresses learnings matches, and emits a per-finding ledger.
 5. **Report (Step 6).** Severity-first curated output with per-finding agreement **badges**.
 6. **Capture gate (Step 7).** Gated on `settings.learn`; skipped entirely when it is `false`. Record-only — never edits code, never re-runs a reviewer, never changes the report already emitted. Walks the Step-5 ledger with the author (tackle / skip / skip-all), distills a **skip with a generalizable reason** into a Suppression (keyed by the finding's canonical fingerprint, §5.1) or a Convention, and — only once the human explicitly confirms the exact entry text — writes it via `scripts/rc-learn.sh`. This is the write side of the loop whose read side is Step 0.5: what Step 7 writes here, Step 0.5 recalls on the **next** run.
@@ -22,6 +22,16 @@ The council runs a **single** independent review round, then a judge-driven synt
 **Severity is decoupled from agreement.** Agreement across reviewers is surfaced as a per-finding **badge** (`[verified]` / `[cross-reviewed]` / `[1 reviewer · unverified]` / `[unverified]`) — never as the sort key, and never as a reason to lower severity. A `critical` flagged by a **single** reviewer stays **Critical** (tagged `[1 reviewer · unverified]`); the judge never demotes it for lack of a second voice. Cross-family corroboration (**≥2 different families**, or an **UPHELD** from a different family in Step 4) can *raise* a finding one tier; **same-family-only** agreement raises nothing.
 
 **The non-distinct rule (custom seats).** A custom seat's family is derived from its model slug (`rules/config.md` → Family). Only a **distinct** family (`Qwen`, `Moonshot`, `Zhipu`, `DeepSeek`) is a family of its own for the judge. A **non-distinct** seat (`Claude`, `OpenAI`, `Google`, or `unknown` — which might be any of them) **never counts toward cross-family corroboration**: a fingerprint raised by a native reviewer and a non-distinct seat is a same-family pile-up and is not promoted. Its findings skip Step 4 and stay `[unverified]` — never dropped, since absence of refutation is not REFUTED. The judge records the seat in the origin-families as `<slot>:<family>`, marking a non-distinct one `(non-distinct)`, so the rule is visible on every ledger row. A seat's `role` decides only where its seat-only findings land: `reviewer` → the main lists; `signal` → a separate "Extra signals" report section. There is no severity cap on a seat's findings.
+
+**The signal-origin rule.** A **signal origin** is a custom seat whose effective `role` is `signal` (configured `signal`, or a `reviewer` seat demoted at Step 3.5) or the opt-in Ponytail subagent (`reviewer-ponytail`, `signals.ponytail.enabled`). Its findings are hints for the author, not council findings. Every signal origin:
+- **never counts toward `RC_MIN_REVIEWERS`** and **never lifts single-reviewer / solo-Claude mode** — that test looks at the native reviewers only (Claude, Security, Codex, Google, Perplexity). Ponytail runs on Claude but is not a native reviewer for any count;
+- is **never a verifier**;
+- has its signal-only findings placed in `section: "extra-signals"` — the report's "Extra signals" sections, never the main lists, never an inline PR comment. A finding merged with a native (or `role: reviewer` seat) finding is a main finding (`section: "main"`).
+
+Refutation and family counting differ by kind:
+- **A signal seat keeps the seat rules.** A distinct seat is still a refutation candidate and counts as its own family; a non-distinct seat follows the non-distinct rule above.
+- **Ponytail is always treated like a non-distinct Claude seat.** Its findings are never refutation candidates and stay `[unverified]` (never dropped — absence of refutation is not REFUTED). It is **left out of every family count** — "raised by ≥2 different families" (Step 4.1) and the cross-family promotion (Step 5.3): a fingerprint raised by Ponytail and Codex is a Codex-only finding, routed and badged on Codex's evidence alone, never `[cross-reviewed]` because of Ponytail. The judge records it as `ponytail:Claude(non-distinct)`; its ledger origin is `{"reviewer": "ponytail"}`. Ponytail is also **not an LLM match for a Tier B tool signal** (Step 5.3): the tool hit stays `[tool-only:<rule>]` in the main list, and Ponytail's own finding goes under Extra signals.
+- A Ponytail output that fails the well-formed check is retried once automatically, then dropped with a note. It never asks the user and never makes the run degraded.
 
 **Tier A severity is judge-*inherited*, not judge-*assigned*.** Every other severity call is the judge's own recalibration, but a Tier A deterministic finding (secrets → Critical; osv-scanner → its CVSS→severity map) enters the report at the tool's severity and the judge does **not** downgrade it — it is pre-verified evidence, badged `[verified]`, with ledger verdict `TOOL-VERIFIED` (it never went through Step-4 refutation). A Tier B tool signal, by contrast, carries no severity of its own: tool-only stays a Suggestion (badge `[tool-only:<rule>]`, ledger verdict `TOOL-ONLY` — the Tier-B counterpart to `TOOL-VERIFIED`, defined with the ledger in `skills/run/SKILL.md` §5.5); an LLM match on the same fingerprint promotes it to `[verified]` at the judge's assigned severity.
 
@@ -43,6 +53,7 @@ If only Claude is available (no other providers detected):
 - Run full process with Claude reviewer only
 - Orchestrator critically examines findings from a second perspective
 - Output clearly notes "single-reviewer mode"
+- A signal origin (Ponytail, a `role: signal` seat) does not change this — see the signal-origin rule
 - Suggest running `/review-council:setup` to check provider availability
 
 ## Output Validation
@@ -74,12 +85,12 @@ A finding that is **missing any required field** — or that carries an **out-of
 ### Outcomes
 
 - **VALID** — has required sections with properly structured findings
-- **CLEAN** — has required sections, reviewer explicitly found no issues ("No issues found" in Findings section). Valid but contributes no findings to synthesis. CLEAN counts toward the RC_MIN_REVIEWERS threshold.
+- **CLEAN** — has required sections, reviewer explicitly found no issues ("No issues found" in Findings section). Valid but contributes no findings to synthesis. CLEAN counts toward the RC_MIN_REVIEWERS threshold (a signal origin never counts, CLEAN or not).
 - **FAILED** — output is malformed, missing required sections, or findings lack required fields
 
 ## Recovery Flow
 
-After Round 1 validation, the orchestrator reports results and determines next action.
+After Round 1 validation, the orchestrator reports results and determines next action. Ponytail is outside this logic: it never counts toward `RC_MIN_REVIEWERS`, and a FAILED Ponytail is retried once without asking, then dropped (the signal-origin rule).
 
 ### Decision Logic
 
@@ -165,6 +176,6 @@ When the orchestrator runs a step that **consumes** an `RC_*` env var — the ti
 | `ci` | `false` | `RC_CI` | **Env-only** (no config-file key). `true` = no human is present: never ask, forces `auto_retry=true` and `learn=false`, posts the digest without the human gate when `pr_comments.enabled`. See Retry Rules above. |
 | `health_probe` | `false` | `RC_HEALTH_PROBE` | Opt-in Step-0 health probe (Codex + Google slots) so `available`/`min_reviewers` reflect *usable*, not merely installed. Default off; a provider is dropped only on positive hard-fail evidence (auth/quota/overload), fail-open otherwise. |
 | `health_probe_timeout_seconds` | `20` | `RC_HEALTH_PROBE_TIMEOUT` | Short wall-clock cap (seconds) for each health probe. |
-| `claude_max_turns` | `100` | `RC_CLAUDE_MAX_TURNS` | Default `--max-turns` for `claude`-harness custom seats (a seat's `harness_options.max_turns` overrides it). It does **not** affect the native Claude and Security reviewers: their budget is the `maxTurns: 100` in their agent files, which the Agent tool cannot override. |
+| `claude_max_turns` | `100` | `RC_CLAUDE_MAX_TURNS` | Default `--max-turns` for `claude`-harness custom seats (a seat's `harness_options.max_turns` overrides it). It does **not** affect the native Claude and Security reviewers or the Ponytail signal: their budget is the `maxTurns` in their agent files, which the Agent tool cannot override. |
 
 **`reviewer_timeout_seconds` / `RC_REVIEWER_TIMEOUT`** is sized to cover `agy`'s multi-minute cold start; `agy`'s own `--print-timeout` must be raised to match, as a **unit-suffixed** duration — `"${RC_REVIEWER_TIMEOUT}s"` or `10m`, never a bare `600` (see the timeout wrapper above). Raise for very large diffs or slow networks.

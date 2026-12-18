@@ -145,11 +145,24 @@ graph LR
 | **Codex** (OpenAI) | CLI (`codex exec`) / MCP fallback | `which codex` or MCP tool |
 | **Google** (Antigravity / Gemini) | CLI — `agy` preferred, `gemini` fallback | `which agy` or `which gemini` |
 | **Perplexity** | Sonar API (`curl`) | `PERPLEXITY_API_KEY` env var |
+| **Ponytail** (opt-in signal) | Native subagent (`reviewer-ponytail`), signal-only | `signals.ponytail.enabled` or `RC_PONYTAIL` — see [Ponytail](#ponytail-extra-signal) |
 | **Custom seats** (opt-in, your models) | `codex`, `claude` or `opencode` via `scripts/rc-seat.sh`; `ocr` via `scripts/rc-ocr.sh` | configured in `reviewers.custom` + the harness binary (+ the OpenRouter key var) — see [Custom reviewer seats](#custom-reviewer-seats) |
 
 Minimum 2 reviewers needed for council mode (`settings.min_reviewers`, default 2). Claude and the dedicated Security reviewer are both native and always run, but they are the **same model family (Claude)** — council mode and the refutation pass need at least one reviewer from a **different family** (Codex, Google, or Perplexity) to cross-verify against. Perplexity only sees the diff, so it is never asked to verify a finding: with Claude plus Perplexity alone, Claude's findings stay `[unverified]`. With only Claude-family reviewers (Claude + Security) available, the run proceeds in single-reviewer mode. Providers are auto-detected at runtime — no manual configuration needed.
 
 **Lens-differentiated Round 1.** Every reviewer is assigned a lens before dispatch: the dedicated Security reviewer always carries the Security lens; every repo-capable frontier reviewer (Claude, Codex, Google) carries Correctness & concurrency as its core, plus one diff-aware specialist overlay chosen from what actually changed (Cross-file/API-contract, Performance & reliability, Design & maintainability, Data-integrity & migration, Config/workflow, or UI-state & accessibility); tool-less Perplexity always carries Dependency/CVE/best-practices. **Lens = emphasis, not blinders** — every reviewer still flags any critical issue it notices outside its lens. The chosen lens map is printed before Round 1 and again in the final report header. `.review-council/config.yml` can pin a lens to specific providers or disable it (see [Configuration](#configuration)); `settings.personas: false` reverts every reviewer to the identical legacy (non-lens) prompt.
+
+### Ponytail (extra signal)
+
+An opt-in Claude subagent that runs an adapted [Ponytail](https://github.com/DietrichGebert/ponytail) lean-review prompt (by Dietrich Gebert, MIT): code to delete, reuse, a stdlib or native option, YAGNI, things to merge or split. Off by default:
+
+```yaml
+signals:
+  ponytail:
+    enabled: true   # RC_PONYTAIL
+```
+
+It is a **signal origin**, like a `role: signal` custom seat: its findings are hints in **"Extra signals (Ponytail)"**, never count toward `min_reviewers`, never verify, and are never posted inline. Like a non-distinct seat (it runs on Claude), its findings are never refuted and never corroborate another family (they stay `[unverified]`). A finding another reviewer also raised stays in the main list. Cost: one more Claude subagent per run, in the same session, with no new data egress.
 
 **Google slot:** Antigravity (`agy`) and Gemini (`gemini`) run the same Gemini model family, so they share **one** reviewer slot. Whenever `agy` is installed it is the primary Google reviewer (labeled **Google (Antigravity)**) and `gemini` is only a last-resort fallback — never two Google votes. Google's consumer Gemini CLI "Sign in with Google" was [sunset on 2026-06-18](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/) in favor of the Antigravity CLI; Gemini CLI still works with a `GEMINI_API_KEY`, Vertex AI, or an enterprise Code Assist license.
 
@@ -206,6 +219,7 @@ Each run setting (`settings.*`) is also tunable via its `RC_*` environment varia
 | `RC_HEALTH_PROBE_TIMEOUT` | `20` | Short wall-clock cap (seconds) for each health probe |
 | `RC_CLAUDE_MAX_TURNS` | `100` | Default `--max-turns` for `claude`-harness custom seats (a seat's `harness_options.max_turns` overrides it). It does **not** affect the native Claude and Security reviewers: their budget is the `maxTurns: 100` in their agent files, which the Agent tool cannot override. |
 | `RC_CI` | `false` | `true` = no human is present (set by the [GitHub Actions workflow](#github-actions)): never asks, posts the digest without a confirm step when posting is on, forces `auto_retry=true`, never writes `learnings.md` (recall still follows your `settings.learn`), and reads only PR comments and reviews from `OWNER`/`MEMBER`/`COLLABORATOR`. Env only. |
+| `RC_PONYTAIL` | `false` | Enable the [Ponytail](#ponytail-extra-signal) extra signal (`signals.ponytail.enabled`) |
 | `RC_APPROVED_SEATS` | — | Comma-separated custom-seat slot names approved to run without the start-of-run question (the workflow's `approved_seats` input). Env only. |
 | `PERPLEXITY_API_KEY` | — | Enables Perplexity reviewer via Sonar API |
 
@@ -556,7 +570,7 @@ Every configured seat whose harness is installed runs; seats from your own files
 
 **`role`** decides how the council treats the seat:
 
-- **`signal`** (default) — its findings appear in a separate **"Extra signals (<slot> via <harness>)"** section of the report. It never counts toward `min_reviewers`.
+- **`signal`** (default) — its findings appear in a separate **"Extra signals (<slot> via <harness>)"** section of the report, next to [Ponytail](#ponytail-extra-signal)'s when it is on. It never counts toward `min_reviewers`.
 - **`reviewer`** — its findings are merged into the main list. It counts toward `min_reviewers` only when its model is a **distinct** family and its run completed (for `ocr`: covered the whole diff); a partial or skipped run demotes it to `signal` for that review.
 
 Either way the seat is a **finder only**: it never verifies (or refutes) anyone else's finding, and never lifts solo-Claude mode for the native reviewers. Its family comes from the model slug: `Qwen`, `Moonshot` (Kimi), `Zhipu` (GLM) and `DeepSeek` are **distinct** — their findings go through the refutation pass and can corroborate another family's. A Claude, GPT or Gemini model, or anything the map doesn't know, is allowed but **non-distinct**: its findings stay `[unverified]` and never count as a second family.

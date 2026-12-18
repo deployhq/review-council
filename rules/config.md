@@ -43,7 +43,7 @@ env  >  config.local.yml  >  config.yml  >  built-in default
 
 - Start from the built-in default, override with `config.yml`, override with
   `config.local.yml`, override with environment variables.
-- **Env (`RC_*`) overrides apply to `settings.*` and `static_analysis.*` only** (see their
+- **Env (`RC_*`) overrides apply to `settings.*`, `static_analysis.*` and `signals.*` only** (see their
   respective tables). Reviewers and lenses are controlled by the files (and defaults) only —
   there is no env override for the roster or lenses.
 - **Custom reviewer seats** (`reviewers.custom`) also read the user layer, per key:
@@ -309,6 +309,31 @@ Reader output (the `# custom reviewers` section): `reviewer.custom_slots=<a,b>`,
 seat `reviewer.custom.<s>.enabled|ci_only|source|needs_confirm|harness|provider|model|role|api_key_env|family|distinct`,
 `reviewer.custom.<s>.opt.<option>`, and — `ocr` seats only — `reviewer.custom.<s>.flag.<n>`,
 `reviewer.custom.<s>.env.<NAME>`; plus any `confirm.<n>=` lines.
+
+## `signals:` block
+
+An **extra signal** is a reviewer whose findings are hints only. They go in a separate
+"Extra signals" section of the report; a signal never counts toward `min_reviewers`, never
+verifies or refutes a finding, and Ponytail never corroborates one (no `[cross-reviewed]` from
+Ponytail). The full rule is "signal origin" in `rules/orchestration.md`.
+
+```yaml
+signals:
+  ponytail:
+    enabled: true
+```
+
+| Key (reader output) | Default | Env override | Meaning |
+|---|---|---|---|
+| `signal.ponytail.enabled` | `false` | `RC_PONYTAIL` | Run Ponytail, a "lazy senior dev" reviewer (one more native Claude subagent, `reviewer-ponytail`) that flags code to delete, reuse or simplify. |
+
+Read from every layer (env > `config.local.yml` > `config.yml` > default). Cost: one more
+Claude subagent per run, on the session's own Claude — no new egress — so, like other cost
+settings such as `settings.claude_max_turns`, committed config may turn it on. Reader output:
+a `# signals` section after `# reviewers`.
+
+`role: signal` custom seats are the same kind of hint from another model; they stay under
+[`reviewers.custom`](#reviewerscustom-block--custom-reviewer-seats).
 
 ## `lenses:` block
 
@@ -688,6 +713,10 @@ uncomment only what you want to change.
 #   health_probe_timeout_seconds: 20       # RC_HEALTH_PROBE_TIMEOUT
 #   claude_max_turns:             100      # RC_CLAUDE_MAX_TURNS
 #   # ci: false — env-only (RC_CI); a `ci:` key here is ignored. So is RC_APPROVED_SEATS.
+#
+# signals:                       # extra signals: hints only, never counted
+#   ponytail:
+#     enabled: false                 # RC_PONYTAIL
 
 # static_analysis:               # deterministic tool layer (each also settable via its RC_* env var, which wins)
 #   enabled: true                    # RC_STATIC_ANALYSIS
